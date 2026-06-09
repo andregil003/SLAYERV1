@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Font Awesome */
+@import "@fortawesome/fontawesome-free/css/all.min.css";
+
+/* =============================================
+   SLAYER — CSS Variables (tema default)
+   Estas variables se sobreescriben vía JSON de configuración
+   ============================================= */
+:root {
+  --bg-primary: #0a0a0a;
+  --bg-secondary: #111111;
+  --accent: #e8ff3f;
+  --accent-hover: #d4eb2a;
+  --text-primary: #f0f0f0;
+  --text-secondary: #888888;
+  --danger: #ff3b30;
+  --border: #2a2a2a;
+
+  /* Colores por bloque */
+  --color-morning: #f59e0b;
+  --color-afternoon: #3b82f6;
+  --color-night: #8b5cf6;
+}
+
+/* Base */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Mobile-first: deshabilitar zoom en inputs */
+  touch-action: manipulation;
+}
+
+/* Scrollbar personalizado */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+/* Utilidades comunes de SLAYER */
+@layer components {
+  .card {
+    @apply rounded-2xl border p-4;
+    background-color: var(--bg-secondary);
+    border-color: var(--border);
+  }
+
+  .btn-accent {
+    @apply rounded-xl px-4 py-3 font-semibold text-sm transition-opacity active:opacity-70;
+    background-color: var(--accent);
+    color: #0a0a0a;
+  }
+
+  .btn-ghost {
+    @apply rounded-xl px-4 py-3 font-semibold text-sm transition-opacity active:opacity-70;
+    background-color: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+  }
+
+  .bottom-nav {
+    @apply fixed bottom-0 left-0 right-0 flex items-center justify-around px-2 pb-safe;
+    background-color: var(--bg-secondary);
+    border-top: 1px solid var(--border);
+    height: 64px;
+  }
+
+  .nav-item {
+    @apply flex flex-col items-center gap-1 text-xs py-2 px-3 rounded-xl transition-colors;
+    color: var(--text-secondary);
+  }
+
+  .nav-item.active {
+    color: var(--accent);
+  }
+}
