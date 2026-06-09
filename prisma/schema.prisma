@@ -1,5 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// prisma/schema.prisma
 
 generator client {
   provider = "prisma-client-js"
@@ -10,29 +9,100 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// =============================================
-// AUTH
-// =============================================
+// ═══════════════════════════════════════════════════
+// ENUMS (Listas de valores permitidos)
+// ═══════════════════════════════════════════════════
+
+enum BlockType {
+  MORNING
+  AFTERNOON
+  NIGHT
+}
+
+enum Difficulty {
+  FACIL
+  NORMAL
+  BRUTAL
+}
+
+enum Priority {
+  BAJA
+  MEDIA
+  ALTA
+}
+
+enum TaskWindow {
+  SOLO_HOY
+  ESTA_SEMANA
+  RANGO
+  RECURRENTE
+}
+
+enum AIPersonality {
+  MENTOR
+  COMANDANTE
+  ANALISTA
+  BERSERKER
+}
+
+enum SquadRole {
+  ADMIN
+  MEMBER
+}
+
+// ═══════════════════════════════════════════════════
+// NEXTAUTH MODELS (Requeridos para Google OAuth)
+// ═══════════════════════════════════════════════════
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String? @db.Text
+  access_token       String? @db.Text
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String? @db.Text
+  session_state      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ═══════════════════════════════════════════════════
+// CORE SLAYER MODELS
+// ═══════════════════════════════════════════════════
 
 model User {
+  // Campos estándar NextAuth
   id            String    @id @default(cuid())
-  nombre        String
-  email         String    @unique
+  name          String?
+  email         String?   @unique
   emailVerified DateTime?
   image         String?
-  password      String?   // null si usa OAuth
 
-  // Gamificación
-  xp            Int       @default(0)
-  nivel         Int       @default(1)
-  rachaActual   Int       @default(0)
-  tokens        Int       @default(0) // max 2
-  aiPersonality String    @default("mentor") // mentor | drill | analyst | berserker
-
-  // Configuración
-  timezone      String    @default("America/Guatemala")
-  modoBrutal    Boolean   @default(false)
-  configJSON    Json?     // tema visual, nombres de niveles, etc.
+  // Campos SLAYER
+  nivel         Int           @default(1)
+  xp            Int           @default(0)
+  racha         Int           @default(0)
+  tokens        Int           @default(0)
+  aiPersonality AIPersonality @default(MENTOR)
+  configJSON    Json?         // Backup directo por si falla AppConfig
+  
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   // Relaciones
   accounts      Account[]
@@ -43,219 +113,126 @@ model User {
   achievements  Achievement[]
   streaks       Streak[]
   appConfig     AppConfig?
-  squadMembers  SquadMember[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("users")
+  squads        SquadMember[]
 }
 
-model Account {
-  id                String  @id @default(cuid())
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String? @db.Text
-  session_state     String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([provider, providerAccountId])
-  @@map("accounts")
+model AppConfig {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  configJSON  Json
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
-
-model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("sessions")
-}
-
-model VerificationToken {
-  identifier String
-  token      String   @unique
-  expires    DateTime
-
-  @@unique([identifier, token])
-  @@map("verification_tokens")
-}
-
-// =============================================
-// RUTINAS Y TAREAS
-// =============================================
 
 model Block {
-  id       String   @id @default(cuid())
-  userId   String
-  tipo     String   // morning | afternoon | night
-  peso     Int      @default(1) // 1 = normal, 2 = principal
-  horario  String?  // ej: "07:00"
+  id        String    @id @default(cuid())
+  userId    String
+  tipo      BlockType
+  peso      Float     @default(1.0)
+  horario   String    // Ej: "05:30-09:00"
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  routines Routine[]
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  routines  Routine[]
 
-  @@unique([userId, tipo])
-  @@map("blocks")
+  @@unique([userId, tipo]) // Un usuario solo puede tener un bloque de cada tipo
 }
 
 model Routine {
-  id          String  @id @default(cuid())
+  id          String   @id @default(cuid())
   userId      String
   blockId     String
   nombre      String
   descripcion String?
-  frecuencia  String  @default("daily") // daily | weekdays | weekends | custom
-  activa      Boolean @default(true)
+  frecuencia  String   // Ej: "diario", "lun-vie"
 
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  block  Block  @relation(fields: [blockId], references: [id], onDelete: Cascade)
-  tasks  Task[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("routines")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  block       Block    @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  tasks       Task[]
 }
 
 model Task {
-  id            String    @id @default(cuid())
-  userId        String
-  routineId     String?   // null = task suelta
-  nombre        String
-  descripcion   String?
-  duracion      Int       // en minutos
-  dificultad    String    @default("normal") // facil | normal | brutal
-  prioridad     String    @default("media")  // baja | media | alta
-  bloque        String    // morning | afternoon | night
-  transferible  Boolean   @default(true)
-  ventana       String    @default("today")  // today | week | range | recurring
-  xpEstimado    Int       @default(0)
-  completada    Boolean   @default(false)
-  fecha         DateTime  @default(now())
+  id             String      @id @default(cuid())
+  userId         String
+  routineId      String?
+  nombre         String
+  duracion       Int         // En minutos
+  dificultad     Difficulty  @default(NORMAL)
+  prioridad      Priority    @default(MEDIA)
+  transferible   Boolean     @default(true)
+  ventana        TaskWindow  @default(SOLO_HOY)
+  xpEstimado     Int
+  completada     Boolean     @default(false)
+  fecha          DateTime    @db.Date // Guardamos solo fecha para evitar locuras de TimeZones
 
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  routine Routine? @relation(fields: [routineId], references: [id], onDelete: SetNull)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("tasks")
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Si se borra la rutina, la task queda suelta (SetNull) en vez de borrarse
+  routine        Routine?    @relation(fields: [routineId], references: [id], onDelete: SetNull)
 }
-
-// =============================================
-// GAMIFICACIÓN
-// =============================================
 
 model Achievement {
   id              String   @id @default(cuid())
   userId          String
-  tipo            String   // ej: "primera_semana", "madrugador", "imparable"
-  nombre          String
-  descripcion     String?
-  icono           String?  // Font Awesome class
+  tipo            String   // Identificador del logo, ej: "primera_semana"
   desbloqueadoEn  DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("achievements")
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Streak {
-  id     String   @id @default(cuid())
-  userId String
-  inicio DateTime
-  fin    DateTime?
-  dias   Int      @default(0)
+  id        String   @id @default(cuid())
+  userId    String
+  inicio    DateTime @db.Date
+  fin       DateTime @db.Date
+  dias      Int
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("streaks")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-// =============================================
-// CONFIGURACIÓN
-// =============================================
-
-model AppConfig {
-  id         String @id @default(cuid())
-  userId     String @unique
-  configJSON Json   // tema visual completo
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  updatedAt DateTime @updatedAt
-
-  @@map("app_configs")
-}
-
-// =============================================
-// SQUADS
-// =============================================
+// ═══════════════════════════════════════════════════
+// SQUADS & CO-OP
+// ═══════════════════════════════════════════════════
 
 model Squad {
-  id           String   @id @default(cuid())
-  nombre       String
-  xpGrupal     Int      @default(0)
-  nivelSquad   Int      @default(1)
-  rachaActual  Int      @default(0)
-  tokensDeSync Int      @default(0) // max 2
+  id             String          @id @default(cuid())
+  nombre         String
+  xpGrupal       Int             @default(0)
+  nivelSquad     Int             @default(1)
+  rachaActual    Int             @default(0)
+  tokensDeSync   Int             @default(0)
 
-  members      SquadMember[]
-  streaks      SquadStreak[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("squads")
+  miembros       SquadMember[]
+  historialRachas SquadStreak[]
 }
 
 model SquadMember {
-  id      String @id @default(cuid())
-  squadId String
-  userId  String
-  rol     String @default("member") // owner | member
+  id        String    @id @default(cuid())
+  squadId   String
+  userId    String
+  rol       SquadRole @default(MEMBER)
 
-  squad Squad @relation(fields: [squadId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  squad     Squad     @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  joinedAt DateTime @default(now())
-
-  @@unique([squadId, userId])
-  @@map("squad_members")
+  @@unique([squadId, userId]) // Previene que un usuario se una dos veces al mismo squad
 }
 
 model SquadStreak {
-  id      String    @id @default(cuid())
-  squadId String
-  inicio  DateTime
-  fin     DateTime?
-  dias    Int       @default(0)
+  id        String   @id @default(cuid())
+  squadId   String
+  inicio    DateTime @db.Date
+  fin       DateTime @db.Date
+  dias      Int
 
-  squad Squad @relation(fields: [squadId], references: [id], onDelete: Cascade)
-
-  @@map("squad_streaks")
+  squad     Squad    @relation(fields: [squadId], references: [id], onDelete: Cascade)
 }
 
-// =============================================
-// ESTADÍSTICAS GLOBALES (Global Stress Meter)
-// =============================================
+// ═══════════════════════════════════════════════════
+// GLOBAL STRESS METER (Redis Backup)
+// ═══════════════════════════════════════════════════
 
 model GlobalStats {
-  fecha                DateTime @id @db.Date
+  fecha                DateTime @id @db.Date // Se usa la fecha como Primary Key
   totalFallos          Int      @default(0)
   totalUsuariosActivos Int      @default(0)
-  actualizadoEn        DateTime @default(now())
-
-  @@map("global_stats")
+  actualizadoEn        DateTime @updatedAt
 }
