@@ -90,6 +90,7 @@ model User {
   id            String    @id @default(cuid())
   name          String?
   email         String?   @unique
+  password      String?
   emailVerified DateTime?
   image         String?
 
@@ -236,3 +237,15 @@ model GlobalStats {
   totalUsuariosActivos Int      @default(0)
   actualizadoEn        DateTime @updatedAt
 }
+
+### 🔧 UPDATE — Corrección de Deuda Técnica (Fases 0 y 2)
+**Fecha:** Junio 2026
+
+* **Lo que se hizo:**
+  * Se instalaron las dependencias de **Font Awesome** (`svg-core`, `free-solid-svg-icons`, `react-fontawesome`) requeridas en la Fase 0 para el sistema de UI y Badges.
+  * Se instaló `bcryptjs` (y sus tipos) para el cifrado seguro de credenciales.
+  * Se actualizó el `schema.prisma` agregando el campo `password` al modelo `User` y se sincronizó con PostgreSQL (`npx prisma db push`).
+  * Se reescribió `authOptions.ts` para inyectar el **CredentialsProvider** de NextAuth, habilitando el login tradicional por correo y encriptación, y forzando la estrategia de sesión a JWT.
+  * Se actualizó la UI del Login (`app/login/page.tsx`) integrando el formulario funcional de Email/Password con estados y los iconos correspondientes.
+* **Verificación:**
+  * Instalación de paquetes y migración de base de datos completadas sin vulnerabilidades ni errores de esquema (Push en 403ms).
