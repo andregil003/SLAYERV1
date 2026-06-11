@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/modules/auth/authOptions";
 import { prisma } from "@/shared/db/prisma";
+import { rolloverTasks } from "@/modules/tasks/tasks.service";
 
 export async function GET() {
   try {
@@ -9,6 +10,9 @@ export async function GET() {
     if (!session || !session.user) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     }
+
+    // 💥 EJECUCIÓN AUTOMÁTICA: Transfiere tareas pendientes de días anteriores a hoy
+    await rolloverTasks(session.user.id);
 
     // Buscamos los bloques del usuario, ordenados por tipo (mañana, tarde, noche)
     const blocks = await prisma.block.findMany({

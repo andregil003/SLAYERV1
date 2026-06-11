@@ -1,6 +1,6 @@
 # ⚡ SLAYER — Project Tracking & Status
 
-> **Estado Actual:** FASE 3 COMPLETADA 🟢 | Preparando Fase 4 🟡
+> **Estado Actual:** FASE 4 COMPLETADA 🟢 | Preparando Fase 5 🟡
 > **Última actualización:** Junio 2026
 
 Este documento sirve como registro de control para auditar el progreso del desarrollo, la estructura del proyecto y las decisiones arquitectónicas tomadas. Funciona como un **Journal de Desarrollo**, agregando el historial de lo que se implementó y cómo se verificó en cada fase, sin sobrescribir el pasado.
@@ -124,3 +124,40 @@ Se comprobó la existencia del endpoint core de autenticación ([...nextauth]/ro
 * **Verificación:**
   * Se comprobó la disponibilidad de los componentes de Layout y Page del Dashboard mediante terminal.
   * Se auditó el código para cumplir estrictamente con los 3 requisitos visuales de la Guía Maestra para esta fase.
+
+  ### 🔧 UPDATE — Corrección de Deuda Técnica (Fases 0 y 2)
+**Fecha:** Junio 2026
+
+* **Lo que se hizo:**
+  * Se instalaron las dependencias de **Font Awesome** (`svg-core`, `free-solid-svg-icons`, `react-fontawesome`) requeridas en la Fase 0 para el sistema de UI y Badges.
+  * Se instaló `bcryptjs` (y sus tipos) para el cifrado seguro de credenciales.
+  * Se actualizó el `schema.prisma` agregando el campo `password` al modelo `User` y se sincronizó con PostgreSQL (`npx prisma db push`).
+  * Se reescribió `authOptions.ts` para inyectar el **CredentialsProvider** de NextAuth, habilitando el login tradicional por correo y encriptación, y forzando la estrategia de sesión a JWT.
+  * Se actualizó la UI del Login (`app/login/page.tsx`) integrando el formulario funcional de Email/Password con estados y los iconos correspondientes.
+* **Verificación:**
+  * Instalación de paquetes y migración de base de datos completadas sin vulnerabilidades ni errores de esquema (Push en 403ms).
+
+  ### 🔧 UPDATE — Estructura y Backend de Rutinas (Fase 4)
+**Fecha:** Junio 2026
+
+* **Lo que se hizo:**
+  * Se definió la estructura modular del módulo `routines` bajo la arquitectura de SLAYER, separando lógica de negocio (service) y acceso a datos.
+  * Se implementó el servicio `routines.service.ts` para gestionar la creación y consulta de rutinas asociadas a los bloques horarios del usuario.
+  * Se crearon los endpoints de la API (`/api/routines`) para habilitar el CRUD de rutinas desde el frontend.
+  * Se desarrolló la interfaz visual (`/dashboard/rutinas`) con un modal para la creación de rutinas y renderizado dinámico agrupado por bloques (Mañana, Tarde, Noche).
+  * **Corrección técnica:** Se resolvió el error de `adapter_error_getUserByAccount` mediante la sincronización del modelo `Account` y la limpieza de caché de Prisma/Next.js.
+  * **Corrección técnica:** Se resolvió el error de conexión a la base de datos corrigiendo el protocolo de conexión en `.env.local`.
+* **Verificación:**
+  * La API `/api/routines` responde correctamente con estado 200.
+  * La interfaz renderiza las rutinas creadas y permite la interacción básica de creación.
+
+  ### 🔧 UPDATE — Finalización de la Fase 4 (Rutinas y Tareas)
+**Fecha:** Junio 2026
+
+* **Lo que se hizo:**
+  * **Corrección de UI:** Se ajustó la configuración de Tailwind CSS (`tailwind.config.ts`) para que leyera correctamente el directorio `app/`, restaurando el diseño visual del Dashboard.
+  * **Navegación:** Se implementó un `DashboardLayout` con un componente `BottomNav` para navegación persistente entre vistas (Inicio, Rutinas, Squads, Perfil).
+  * **Detalle de Rutina:** Se creó la vista dinámica `/dashboard/rutinas/[id]` para mostrar las tareas de una rutina específica, incluyendo un anillo de progreso SVG que se calcula en tiempo real.
+  * **Enlace de Tareas:** Se actualizó el formulario de `nueva-tarea` para capturar el `routineId` vía URL parameters, enlazando la tarea creada con su rutina correspondiente en la base de datos.
+  * **Interactividad de Tareas:** Se construyó el componente de cliente `TaskItem.tsx` para manejar el marcado de tareas como completadas mediante la API `PATCH /api/tasks/[taskId]`, forzando el refresco de la UI tras cada acción.
+  * **Transfer

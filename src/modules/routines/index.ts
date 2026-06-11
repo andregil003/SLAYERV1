@@ -1,2 +1,1 @@
-// Módulo: routines — único archivo público del módulo
-export {};
+export * from "./routines.service";

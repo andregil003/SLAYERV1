@@ -1,17 +1,15 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  // AQUÍ ESTABA EL ERROR: Ahora buscará correctamente en la raíz "app" y en "src"
   content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/modules/**/*.{js,ts,jsx,tsx,mdx}",
+    "./app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   darkMode: "class",
   theme: {
     extend: {
       colors: {
-        // Paleta default de SLAYER
         bg: {
           primary: "#0a0a0a",
           secondary: "#111111",
