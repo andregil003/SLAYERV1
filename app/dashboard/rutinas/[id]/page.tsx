@@ -17,8 +17,11 @@ export default async function RutinaDetailPage({ params }: { params: { id: strin
 
   if (!rutina) return <div className="p-6 text-white">Rutina no encontrada</div>;
 
-  const tareasCompletadas = rutina.tasks.filter(t => t.completada).length;
-  const progreso = rutina.tasks.length === 0 ? 0 : Math.round((tareasCompletadas / rutina.tasks.length) * 100);
+  // Separamos las tareas para la interfaz
+  const tareasCompletadasArray = rutina.tasks.filter(t => t.completada);
+  const tareasPendientesArray = rutina.tasks.filter(t => !t.completada);
+  
+  const progreso = rutina.tasks.length === 0 ? 0 : Math.round((tareasCompletadasArray.length / rutina.tasks.length) * 100);
 
   return (
     <div className="flex flex-col relative min-h-[80vh] p-5 pb-24">
@@ -43,7 +46,7 @@ export default async function RutinaDetailPage({ params }: { params: { id: strin
           <span className="absolute text-[13px] text-[#f0f0f0] font-medium">{progreso}%</span>
         </div>
         <div className="flex-1">
-          <div className="text-[13px] text-[#f0f0f0] font-medium">{tareasCompletadas} de {rutina.tasks.length} completadas</div>
+          <div className="text-[13px] text-[#f0f0f0] font-medium">{tareasCompletadasArray.length} de {rutina.tasks.length} completadas</div>
           <div className="text-[11px] text-[#666] mt-1">{rutina.descripcion || "Sin descripción"}</div>
         </div>
       </div>
@@ -60,9 +63,27 @@ export default async function RutinaDetailPage({ params }: { params: { id: strin
         {rutina.tasks.length === 0 ? (
           <div className="py-4 text-center text-[#555] text-[12px]">No hay tareas en esta rutina.</div>
         ) : (
-          rutina.tasks.map((task) => (
-            <TaskItem key={task.id} task={task} />
-          ))
+          <>
+            {/* 1. Tareas Pendientes */}
+            {tareasPendientesArray.map((task) => (
+              <TaskItem key={task.id} task={task} />
+            ))}
+
+            {/* 2. Acordeón de Tareas Completadas (Estilo Google Tasks) */}
+            {tareasCompletadasArray.length > 0 && (
+              <details className="group mt-2 border-t-[0.5px] border-[#2a2a2a] pt-2 [&::-webkit-details-marker]:hidden">
+                <summary className="flex items-center justify-between cursor-pointer text-[11px] text-[#888] font-medium py-2 outline-none select-none list-none uppercase tracking-[0.08em]">
+                  <span>Completadas ({tareasCompletadasArray.length})</span>
+                  <span className="transition-transform group-open:rotate-180">▼</span>
+                </summary>
+                <div className="mt-2 opacity-50 pb-2">
+                  {tareasCompletadasArray.map((task) => (
+                    <TaskItem key={task.id} task={task} />
+                  ))}
+                </div>
+              </details>
+            )}
+          </>
         )}
       </div>
     </div>

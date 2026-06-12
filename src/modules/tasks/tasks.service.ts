@@ -1,5 +1,6 @@
 import { prisma } from "@/shared/db/prisma";
 import { Difficulty, Priority } from "@prisma/client";
+import { applyXpToUser } from "../gamification/gamification.service";
 
 // Cálculo de XP en tiempo real (Frontend friendly)
 export const calcularXP = (duracion: number, dificultad: Difficulty, prioridad: Priority, esBloquePrincipal: boolean) => {
@@ -34,9 +35,15 @@ export async function completeTask(taskId: string, userId: string) {
     data: { completada: true }
   });
 
-  // Aquí es donde dispararíamos el evento de ganancia de XP
-  // (Fase 5: Gamificación). Por ahora, solo devolvemos la tarea actualizada.
-  return task;
+  // 💥 DISPARAMOS LA GAMIFICACIÓN
+  // Le sumamos al usuario la XP que estimamos cuando creó la tarea
+  const resultadoGamificacion = await applyXpToUser(userId, task.xpEstimado);
+
+  // Devolvemos la tarea y el resultado de los niveles
+  return {
+    task,
+    ...resultadoGamificacion
+  };
 }
 
 export async function rolloverTasks(userId: string) {

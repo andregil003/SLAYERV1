@@ -161,3 +161,27 @@ Se comprobó la existencia del endpoint core de autenticación ([...nextauth]/ro
   * **Enlace de Tareas:** Se actualizó el formulario de `nueva-tarea` para capturar el `routineId` vía URL parameters, enlazando la tarea creada con su rutina correspondiente en la base de datos.
   * **Interactividad de Tareas:** Se construyó el componente de cliente `TaskItem.tsx` para manejar el marcado de tareas como completadas mediante la API `PATCH /api/tasks/[taskId]`, forzando el refresco de la UI tras cada acción.
   * **Transfer
+
+### 🔧 UPDATE — Finalización de la Fase 5 (Gamificación)
+**Fecha:** Junio 2026
+
+* **Lo que se hizo:**
+  * **Sistema de XP y Niveles:** Se implementó el motor matemático en `gamification.service.ts` para calcular la XP requerida (Nivel * 1000) y procesar subidas de nivel de forma dinámica al completar tareas.
+  * **Protección de Sesión:** Se añadió `redirect("/api/auth/signin")` en las páginas protegidas (`perfil`, `dashboard`, etc.) para evitar pantallas negras o errores al perder la sesión (ej. modo incógnito).
+  * **Pantalla de Muerte (Dark Souls):** Se construyó la ruta `/dashboard/death` que renderiza 6 variantes de humillación/castigo basadas en el rango del usuario, sacadas del diccionario `gamification.constants.ts`.
+  * **Global Stress Meter:** Se integró la UI del medidor de estrés colectivo en la pantalla de caída, preparado para conectarse a las métricas globales.
+  * **Perfil del Usuario:** Se programó `/dashboard/perfil` para mostrar el nivel en tiempo real, la barra de XP, los Tokens de Redención y el Top 3 de rachas históricas extraídas de la base de datos mediante Prisma.
+
+* **Estado de la Guía Maestra:**
+  * Fase 5 (Gamificación XP/Niveles) completada al 100%. Todos los puntos del checklist cubiertos y funcionales en UI/Backend.
+
+  📊 Verificación Final — FASE 5
+[✓] Algoritmo de cálculo de XP: Lo creamos en gamification.service.ts. Usamos una curva de progresión escalonada (Nivel * 1000) para que cada nivel exija más que el anterior.
+
+[✓] Lógica de subida/bajada de nivel: Completado. Hicimos la función applyXpToUser con un bucle while que revisa cuánta XP ganás al completar una tarea y te sube de nivel automáticamente, guardándolo en la base de datos.
+
+[✓] Pantallas de caída por rango (6 variantes individuales): Completado. Creamos el diccionario DEFAULT_DEATH_SCREENS en gamification.constants.ts respetando los 6 rangos de tu Guía Maestra (Sacrificado, Debilitado, Caíste, Turno Fallido, Mutado y Nada), y armamos la UI oscura en /dashboard/death.
+
+[✓] Global Stress Meter integrado en pantallas de caída: Completado. En esa misma pantalla de muerte agregamos el medidor inferior que muestra en vivo (por ahora con un mock preparado para conectarse a Redis en la Fase 6) cuántos usuarios fallaron en el día, con su respectiva barra de porcentaje de estrés.
+
+[✓] Top 3 rachas históricas: Completado. Lo integramos en la pantalla de /dashboard/perfil. El código ya le pide a Prisma tus 3 mejores rachas (take: 3, ordenadas de mayor a menor) y las muestra junto a tu XP global y tu Nivel.
